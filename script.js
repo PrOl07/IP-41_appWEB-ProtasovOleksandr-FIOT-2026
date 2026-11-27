@@ -626,6 +626,197 @@ document.addEventListener("DOMContentLoaded", function () {
 
     renderBattle();
 
+    /* ====
+       7. АВТОРИЗАЦІЯ
+       ==== */
+
+    // Демо-акаунт (у реальному застосунку перевірка виконується на сервері).
+    const DEMO_USER = {
+        email: "master@dnd.com",
+        password: "Dungeon123",
+        name: "Dungeon Master"
+    };
+
+    const loginModal = document.getElementById("loginModal");
+    const loginForm = document.getElementById("loginForm");
+    const loginEmail = document.getElementById("loginEmail");
+    const loginPassword = document.getElementById("loginPassword");
+    const rememberMe = document.getElementById("rememberMe");
+    const openLoginButton = document.getElementById("openLoginButton");
+    const logoutButton = document.getElementById("logoutButton");
+    const userInfo = document.getElementById("userInfo");
+    const userName = document.getElementById("userName");
+
+    function validateEmail(value) {
+        const email = value.trim();
+        const pattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+        if (email === "") {
+            return "Введіть email.";
+        }
+        if (!pattern.test(email)) {
+            return "Невірний формат email (приклад: name@mail.com).";
+        }
+        return "";
+    }
+
+    function validatePassword(value) {
+        if (value === "") {
+            return "Введіть пароль.";
+        }
+        if (value.length < 8) {
+            return "Пароль має містити щонайменше 8 символів.";
+        }
+        if (/\s/.test(value)) {
+            return "Пароль не повинен містити пробілів.";
+        }
+        if (!/[A-Za-z]/.test(value) || !/\d/.test(value)) {
+            return "Пароль має містити літери та цифри.";
+        }
+        return "";
+    }
+
+    function setFieldState(input, errorId, error) {
+        document.getElementById(errorId).textContent = error;
+        input.classList.toggle("invalid", error !== "");
+        input.classList.toggle("valid", error === "");
+        input.setAttribute("aria-invalid", String(error !== ""));
+    }
+
+    function checkEmailField() {
+        const error = validateEmail(loginEmail.value);
+        setFieldState(loginEmail, "loginEmailError", error);
+        return error === "";
+    }
+
+    function checkPasswordField() {
+        const error = validatePassword(loginPassword.value);
+        setFieldState(loginPassword, "loginPasswordError", error);
+        return error === "";
+    }
+
+    function resetLoginForm() {
+        loginForm.reset();
+        [loginEmail, loginPassword].forEach(function (input) {
+            input.classList.remove("valid", "invalid");
+            input.removeAttribute("aria-invalid");
+        });
+        document.getElementById("loginEmailError").textContent = "";
+        document.getElementById("loginPasswordError").textContent = "";
+        showMessage("loginMessage", "");
+    }
+
+    function openLoginModal() {
+        loginModal.hidden = false;
+        loginEmail.focus();
+    }
+
+    function closeLoginModal() {
+        loginModal.hidden = true;
+        resetLoginForm();
+        openLoginButton.focus();
+    }
+
+    function showLoggedIn(name) {
+        userName.textContent = name;
+        userInfo.hidden = false;
+        openLoginButton.hidden = true;
+    }
+
+    function showLoggedOut() {
+        userInfo.hidden = true;
+        openLoginButton.hidden = false;
+    }
+
+    function saveSession(name, remember) {
+        const storage = remember ? localStorage : sessionStorage;
+        storage.setItem("dndUser", name);
+    }
+
+    function clearSession() {
+        localStorage.removeItem("dndUser");
+        sessionStorage.removeItem("dndUser");
+    }
+
+    // Відновлення сесії після перезавантаження сторінки.
+    const savedUser =
+        localStorage.getItem("dndUser") || sessionStorage.getItem("dndUser");
+
+    if (savedUser) {
+        showLoggedIn(savedUser);
+    }
+
+    openLoginButton.addEventListener("click", openLoginModal);
+    document.getElementById("closeLoginButton")
+        .addEventListener("click", closeLoginModal);
+
+    // Закриття кліком поза вікном і клавішею Escape.
+    loginModal.addEventListener("click", function (event) {
+        if (event.target === loginModal) {
+            closeLoginModal();
+        }
+    });
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && !loginModal.hidden) {
+            closeLoginModal();
+        }
+    });
+
+    // Перевірка «на льоту» після виходу з поля.
+    loginEmail.addEventListener("blur", checkEmailField);
+    loginPassword.addEventListener("blur", checkPasswordField);
+    loginEmail.addEventListener("input", function () {
+        if (loginEmail.classList.contains("invalid")) {
+            checkEmailField();
+        }
+    });
+    loginPassword.addEventListener("input", function () {
+        if (loginPassword.classList.contains("invalid")) {
+            checkPasswordField();
+        }
+    });
+
+    // Показати / приховати пароль.
+    const togglePasswordButton = document.getElementById("togglePassword");
+
+    togglePasswordButton.addEventListener("click", function () {
+        const isHidden = loginPassword.type === "password";
+        loginPassword.type = isHidden ? "text" : "password";
+        togglePasswordButton.textContent = isHidden ? "Сховати" : "Показати";
+    });
+
+    loginForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+
+        const emailOk = checkEmailField();
+        const passwordOk = checkPasswordField();
+
+        if (!emailOk || !passwordOk) {
+            showMessage("loginMessage", "Виправ помилки у формі.", "error");
+            (emailOk ? loginPassword : loginEmail).focus();
+            return;
+        }
+
+        const email = loginEmail.value.trim().toLowerCase();
+        const password = loginPassword.value;
+
+        if (email !== DEMO_USER.email || password !== DEMO_USER.password) {
+            showMessage("loginMessage", "Невірний email або пароль.", "error");
+            return;
+        }
+
+        saveSession(DEMO_USER.name, rememberMe.checked);
+        showLoggedIn(DEMO_USER.name);
+        showMessage("loginMessage", "Вхід виконано успішно!", "success");
+
+        setTimeout(closeLoginModal, 700);
+    });
+
+    logoutButton.addEventListener("click", function () {
+        clearSession();
+        showLoggedOut();
+    });
 
     /* =====================================================
        6. DICE CALCULATOR
