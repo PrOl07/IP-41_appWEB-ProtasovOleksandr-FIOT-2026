@@ -1,6 +1,5 @@
 /* =========================================================
-   D&D MASTER'S SCREEN — темна фентезійна тема
-   Структуру HTML та логіку JavaScript не змінюємо.
+   D&D MASTER'S SCREEN
    ========================================================= */
 
 :root {
@@ -818,3 +817,66 @@ footer p {
         display: flex;
     }
 }
+/* ====
+   ВІКНО АВТОРИЗАЦІЇ
+   ==== */
+
+.auth-box { margin-left: auto; }
+.user-info { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; color: var(--text-muted); }
+.user-info strong { color: var(--gold-bright); }
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.7);
+    animation: fade-in 180ms ease-out;
+}
+
+.modal {
+    position: relative;
+    width: 100%;
+    max-width: 420px;
+    max-height: 100%;
+    overflow-y: auto;
+    padding: 28px;
+    background: var(--panel);
+    border: 1px solid #4a3924;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-hover);
+}
+
+.modal h2 {
+    margin: 0 0 16px;
+    color: #e7dcc7;
+    font-family: Georgia, "Times New Roman", serif;
+    font-variant: small-caps;
+    font-weight: normal;
+}
+
+.modal-close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    font-size: 1.4rem;
+    line-height: 1;
+}
+
+.password-wrap { display: flex; gap: 8px; }
+.password-wrap input { flex: 1 1 auto; }
+.toggle-password { margin: 0; padding: 8px 12px; font-size: 0.85rem; }
+
+.field-error { min-height: 1.2em; color: #ef8e7e; font-size: 0.85rem; }
+
+input.invalid { border-color: var(--danger); }
+input.valid { border-color: var(--success); }
+
+.checkbox-row { display: flex; align-items: center; gap: 8px; font-weight: normal; }
+.checkbox-row input { width: auto; }
