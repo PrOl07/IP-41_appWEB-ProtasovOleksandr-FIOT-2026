@@ -7,8 +7,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="D&D Master's Screen — вебзастосунок для Dungeon Master">
     <title>D&D Master's Screen</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/basiclightbox@5.0.4/dist/basicLightbox.min.css">
     <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/basiclightbox@5.0.4/dist/basicLightbox.min.js" defer></script>
     <script src="script.js" defer></script>
+
 </head>
 
 <body>
@@ -55,9 +58,35 @@
         <a href="#bestiary" data-tab="bestiary">Bestiary</a>
         <a href="#battle" data-tab="battle">Battle Tracker</a>
         <a href="#dice" data-tab="dice">Dice Calculator</a>
+        <a href="#adventure" data-tab="adventure">Зібратися для пригоди</a>
+        <a href="2-form.html">Зворотний зв'язок</a>
     </div>
 
 </nav>
+
+<!-- ЗІБРАТИСЯ ДЛЯ ПРИГОДИ -->
+<section id="adventure" class="tab-content" hidden>
+    <section class="hero">
+        <h2>Зібратися для пригоди</h2>
+        <p>Обери спорядження в галереї, збери кошик і дізнайся вартість екіпірування.</p>
+    </section>
+
+    <div class="adventure-layout">
+        <section class="content-section">
+            <h2>Галерея екіпірування</h2>
+            <ul class="gallery" id="gallery"></ul>
+            <nav class="pagination" id="galleryPagination" aria-label="Сторінки"></nav>
+            <p class="note">Клік по зображенню відкриває збільшене фото з описом.</p>
+        </section>
+
+        <aside class="content-section cart">
+            <h2>Кошик</h2>
+            <ul class="cart-list" id="cartList"></ul>
+            <p class="cart-total">Разом: <strong id="cartTotal">0</strong> зм</p>
+            <button type="button" id="cartClear" class="secondary-button">Очистити кошик</button>
+        </aside>
+    </div>
+</section>
 
 <main>
 
@@ -171,37 +200,78 @@
         <section class="content-section">
             <h2>Створення персонажа</h2>
             <form id="characterForm">
-                <label for="characterName">Ім'я персонажа</label>
-                <input type="text" id="characterName" name="characterName"
-                       placeholder="Наприклад, Aria" required maxlength="60">
+    <label for="characterName">Ім'я персонажа</label>
+    <input type="text" id="characterName" name="characterName"
+        placeholder="Наприклад, Aria" required maxlength="60">
 
-                <label for="characterClass">Клас</label>
-                <select id="characterClass" name="characterClass" required>
-                    <option value="">Оберіть клас</option>
-                    <option>Barbarian</option>
-                    <option>Bard</option>
-                    <option>Cleric</option>
-                    <option>Druid</option>
-                    <option>Fighter</option>
-                    <option>Monk</option>
-                    <option>Paladin</option>
-                    <option>Ranger</option>
-                    <option>Rogue</option>
-                    <option>Sorcerer</option>
-                    <option>Warlock</option>
-                    <option>Wizard</option>
-                </select>
+    <label for="characterRace">Раса</label>
+    <input type="text" id="characterRace" list="raceOptions" required
+        maxlength="40" placeholder="Вкажіть свою расу">
+    <datalist id="raceOptions">
+        <option value="Human"></option>
+        <option value="Elf"></option>
+        <option value="Dwarf"></option>
+        <option value="Halfling"></option>
+        <option value="Gnome"></option>
+        <option value="Half-Elf"></option>
+        <option value="Half-Orc"></option>
+        <option value="Tiefling"></option>
+        <option value="Dragonborn"></option>
+    </datalist>
 
-                <label for="characterLevel">Рівень (1–20)</label>
-                <input type="number" id="characterLevel" min="1" max="20"
-                       value="1" required>
+    <label for="characterClass">Клас</label>
+    <select id="characterClass" name="characterClass" required>
+        <option value="">Оберіть клас</option>
+        <option>Barbarian</option>
+        <option>Bard</option>
+        <option>Cleric</option>
+        <option>Druid</option>
+        <option>Fighter</option>
+        <option>Monk</option>
+        <option>Paladin</option>
+        <option>Ranger</option>
+        <option>Rogue</option>
+        <option>Sorcerer</option>
+        <option>Warlock</option>
+        <option>Wizard</option>
+    </select>
 
-                <label for="characterHP">Максимальні HP</label>
-                <input type="number" id="characterHP" min="1" max="999"
-                       value="10" required>
+    <div class="form-row">
+        <div>
+            <label for="characterLevel">Рівень (1–20)</label>
+            <input type="number" id="characterLevel" min="1" max="20" value="1" required>
+        </div>
+        <div>
+            <label for="characterAC">AC (клас броні)</label>
+            <input type="number" id="characterAC" min="1" max="30" value="10" required>
+        </div>
+    </div>
 
-                <button type="submit">Створити персонажа</button>
-            </form>
+    <div class="form-row">
+        <div>
+            <label for="characterHP">Максимальні HP</label>
+            <input type="number" id="characterHP" min="1" max="999" value="10" required>
+        </div>
+        <div>
+            <label for="characterCurrentHP">Поточні HP</label>
+            <input type="number" id="characterCurrentHP" min="0" max="999" value="10" required>
+        </div>
+    </div>
+
+    <label for="characterBackstory">Передісторія</label>
+    <textarea id="characterBackstory" rows="3" maxlength="500"
+        placeholder="Коротко про минуле персонажа (до 500 символів)"></textarea>
+
+    <label for="characterSpells">Заклинання (кожне з нового рядка)</label>
+    <textarea id="characterSpells" rows="3"
+        placeholder="Magic Missile&#10;Shield"></textarea>
+
+    <label for="characterEquipment">Спорядження (кожен предмет з нового рядка)</label>
+    <textarea id="characterEquipment" rows="3"
+        placeholder="Довгий меч&#10;Щит&#10;Зілля лікування"></textarea>
+
+    <button type="submit">Створити персонажа</button>
+</form>
             <p id="characterMessage" class="status-message" aria-live="polite"></p>
         </section>
 
@@ -254,6 +324,9 @@
                 <label for="combatantInitiative">Initiative</label>
                 <input type="number" id="combatantInitiative" required
                        min="-100" max="100" value="10">
+
+                <label for="combatantAC">AC (клас броні)</label>
+                <input type="number" id="combatantAC" required min="0" max="40" value="10">
 
                 <label for="combatantHP">Поточні HP</label>
                 <input type="number" id="combatantHP" required
@@ -325,6 +398,7 @@
 </main>
 
 <footer>
+<p>Зображення: <a href="https://axebane.itch.io/free-fantasy-stock-art">Free Fantasy Stock Art</a> by Axebane, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
     <!-- ВІКНО АВТОРИЗАЦІЇ -->
 <div class="modal-overlay" id="loginModal" hidden>
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
