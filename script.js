@@ -1,13 +1,12 @@
-
 "use strict";
 
 document.addEventListener("DOMContentLoaded", function () {
-   
-    /* =====================================================
-       БУРГЕР-МЕНЮ ДЛЯ МОБІЛЬНИХ ПРИСТРОЇВ
-       ===================================================== */
 
-       const menuToggle = document.querySelector(".menu-toggle");
+    /* ====
+       БУРГЕР-МЕНЮ ДЛЯ МОБІЛЬНИХ ПРИСТРОЇВ
+       ==== */
+
+    const menuToggle = document.querySelector(".menu-toggle");
     const navigationLinksContainer =
         document.getElementById("navigationLinks");
 
@@ -47,9 +46,10 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
     }
-     /* =====================================================
+
+    /* ====
        1. НАВІГАЦІЯ МІЖ ВКЛАДКАМИ
-       ===================================================== */
+       ==== */
     const navigationLinks = document.querySelectorAll(
         ".main-navigation [data-tab]"
     );
@@ -114,9 +114,9 @@ document.addEventListener("DOMContentLoaded", function () {
     openTab(initialTab, false);
 
 
-    /* =====================================================
+    /* ====
        2. ДОПОМІЖНІ ФУНКЦІЇ
-       ===================================================== */
+       ==== */
 
     function createElement(tag, className, text) {
         const element = document.createElement(tag);
@@ -180,14 +180,37 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
-    /* =====================================================
+    /* ====
        3. CHARACTER SHEETS
-       ===================================================== */
+       ==== */
 
     const characterForm = document.getElementById("characterForm");
     const characterList = document.getElementById("characterList");
 
     let characters = readStoredCharacters();
+
+    // Перетворює текст із textarea (по одному елементу в рядку) на масив
+    function splitLines(text) {
+        return text
+            .split("\n")
+            .map(function (line) { return line.trim(); })
+            .filter(Boolean);
+    }
+
+    // Додає в картку заголовок і маркований список
+    function appendList(card, title, items) {
+        if (!items || items.length === 0) {
+            return;
+        }
+
+        card.appendChild(createElement("h4", "", title));
+
+        const list = createElement("ul");
+        items.forEach(function (item) {
+            list.appendChild(createElement("li", "", item));
+        });
+        card.appendChild(list);
+    }
 
     function renderCharacters() {
         characterList.replaceChildren();
@@ -202,21 +225,35 @@ document.addEventListener("DOMContentLoaded", function () {
         characters.forEach(function (character) {
             const card = createElement("article", "item-card");
 
-            card.appendChild(
-                createElement("h3", "", character.name)
-            );
+            // Для збережених раніше персонажів нових полів може не бути
+            const currentHp = character.currentHp ?? character.hp;
 
+            card.appendChild(createElement("h3", "", character.name));
+            card.appendChild(
+                createElement("p", "", "Раса: " + (character.race || "—"))
+            );
             card.appendChild(
                 createElement("p", "", "Клас: " + character.characterClass)
             );
-
             card.appendChild(
                 createElement("p", "", "Рівень: " + character.level)
             );
-
             card.appendChild(
-                createElement("p", "", "Максимальні HP: " + character.hp)
+                createElement("p", "", "AC: " + (character.ac ?? "—"))
             );
+            card.appendChild(
+                createElement("p", "", "HP: " + currentHp + " / " + character.hp)
+            );
+
+            if (character.backstory) {
+                card.appendChild(createElement("h4", "", "Передісторія"));
+                card.appendChild(
+                    createElement("p", "backstory", character.backstory)
+                );
+            }
+
+            appendList(card, "Заклинання", character.spells);
+            appendList(card, "Спорядження", character.equipment);
 
             const actions = createElement("div", "item-actions");
             const deleteButton = createElement("button", "", "Видалити");
@@ -248,35 +285,45 @@ document.addEventListener("DOMContentLoaded", function () {
         event.preventDefault();
 
         const name = document.getElementById("characterName").value.trim();
+        const race = document.getElementById("characterRace").value.trim();
         const characterClass =
             document.getElementById("characterClass").value;
         const level = Number(
             document.getElementById("characterLevel").value
         );
-        const hp = Number(
-            document.getElementById("characterHP").value
+        const ac = Number(document.getElementById("characterAC").value);
+        const hp = Number(document.getElementById("characterHP").value);
+        const currentHp = Number(
+            document.getElementById("characterCurrentHP").value
+        );
+        const backstory = document
+            .getElementById("characterBackstory")
+            .value.trim();
+        const spells = splitLines(
+            document.getElementById("characterSpells").value
+        );
+        const equipment = splitLines(
+            document.getElementById("characterEquipment").value
         );
 
-        if (!name || !characterClass) {
+        if (!name || !race || !characterClass) {
             showMessage(
                 "characterMessage",
-                "Вкажи ім'я персонажа та обери клас.",
+                "Вкажи ім'я, расу та обери клас.",
                 "error"
             );
             return;
         }
 
         if (
-            !Number.isInteger(level) ||
-            level < 1 ||
-            level > 20 ||
-            !Number.isInteger(hp) ||
-            hp < 1 ||
-            hp > 999
+            !Number.isInteger(level) || level < 1 || level > 20 ||
+            !Number.isInteger(ac) || ac < 1 || ac > 30 ||
+            !Number.isInteger(hp) || hp < 1 || hp > 999 ||
+            !Number.isInteger(currentHp) || currentHp < 0 || currentHp > hp
         ) {
             showMessage(
                 "characterMessage",
-                "Перевір рівень та максимальні HP.",
+                "Перевір рівень, AC та HP (поточні HP не можуть перевищувати максимальні).",
                 "error"
             );
             return;
@@ -285,18 +332,22 @@ document.addEventListener("DOMContentLoaded", function () {
         const character = {
             id: Date.now().toString() + Math.random().toString(36).slice(2),
             name: name,
+            race: race,
             characterClass: characterClass,
             level: level,
-            hp: hp
+            ac: ac,
+            hp: hp,
+            currentHp: currentHp,
+            backstory: backstory,
+            spells: spells,
+            equipment: equipment
         };
 
         characters.push(character);
 
         if (saveCharacters(characters)) {
             renderCharacters();
-            characterForm.reset();
-            document.getElementById("characterLevel").value = "1";
-            document.getElementById("characterHP").value = "10";
+            characterForm.reset(); // повертає значення за замовчуванням з HTML
 
             showMessage(
                 "characterMessage",
@@ -311,9 +362,9 @@ document.addEventListener("DOMContentLoaded", function () {
     renderCharacters();
 
 
-    /* =====================================================
+    /* ====
        4. BESTIARY
-       ===================================================== */
+       ==== */
 
     const monsters = [
         {
@@ -321,42 +372,65 @@ document.addEventListener("DOMContentLoaded", function () {
             type: "Humanoid",
             hp: 7,
             ac: 15,
-            description: "Маленький хитрий противник, який часто діє групами."
+            description: "Маленький хитрий противник, який часто діє групами.",
+            actions: [
+                { name: "Scimitar", description: "Атакує своїм скімітаром (+4 до влучання) і завдає 1к6+2 рубної шкоди." },
+                { name: "Shortbow", description: "Стріляє з короткого лука (+4 до влучання, дистанція 24/96 м) і завдає 1к6+2 колючої шкоди." }
+            ]
         },
         {
             name: "Skeleton",
             type: "Undead",
             hp: 13,
             ac: 13,
-            description: "Неживий воїн, який використовує зброю."
+            description: "Неживий воїн, який використовує зброю.",
+            actions: [
+                { name: "Shortsword", description: "Атакує своїм коротким мечем (+4 до влучання) і завдає 1к6+2 колючої шкоди." },
+                { name: "Shortbow", description: "Стріляє з короткого лука (+4 до влучання, дистанція 24/96 м) і завдає 1к6+2 колючої шкоди." }
+            ]
         },
         {
             name: "Orc",
             type: "Humanoid",
             hp: 15,
             ac: 13,
-            description: "Сильний противник, схильний до агресивних атак."
+            description: "Сильний противник, схильний до агресивних атак.",
+            actions: [
+                { name: "Greataxe", description: "Рубає своєю великою сокирою (+5 до влучання) і завдає 1к12+3 рубної шкоди." },
+                { name: "Javelin", description: "Атакує списом зблизька або метає його (+5 до влучання, дистанція 9/36 м) і завдає 1к6+3 колючої шкоди." }
+            ]
         },
         {
             name: "Wolf",
             type: "Beast",
             hp: 11,
             ac: 13,
-            description: "Хижак, який полює та може діяти зграєю."
+            description: "Хижак, який полює та може діяти зграєю.",
+            actions: [
+                { name: "Bite", description: "Кусає ціль (+4 до влучання) і завдає 1к6+2 колючої шкоди. Ціль має пройти перевірку Сили (складність 11), інакше падає ниць." }
+            ]
         },
         {
             name: "Owlbear",
             type: "Monstrosity",
             hp: 59,
             ac: 13,
-            description: "Велика небезпечна істота з рисами ведмедя та сови."
+            description: "Велика небезпечна істота з рисами ведмедя та сови.",
+            actions: [
+                { name: "Multiattack", description: "Робить дві атаки: дзьобом і пазурами." },
+                { name: "Beak", description: "Б'є дзьобом (+7 до влучання) і завдає 1к10+5 колючої шкоди." },
+                { name: "Claws", description: "Рве пазурами (+7 до влучання) і завдає 2к8+5 рубної шкоди." }
+            ]
         },
         {
             name: "Zombie",
             type: "Undead",
             hp: 22,
             ac: 8,
-            description: "Повільний неживий противник, який не відступає легко."
+            description: "Повільний неживий противник, який не відступає легко.",
+            actions: [
+                { name: "Slam", description: "Б'є кулаком (+3 до влучання) і завдає 1к6+1 дробильної шкоди." }
+            ]
         }
     ];
 
@@ -389,9 +463,27 @@ document.addEventListener("DOMContentLoaded", function () {
             card.appendChild(createElement("p", "", "Тип: " + monster.type));
             card.appendChild(createElement("p", "", "HP: " + monster.hp));
             card.appendChild(createElement("p", "", "AC: " + monster.ac));
-            card.appendChild(
-                createElement("p", "", monster.description)
-            );
+            card.appendChild(createElement("p", "", monster.description));
+
+            // Перелік дій (атак) створіння
+            if (monster.actions && monster.actions.length > 0) {
+                card.appendChild(createElement("h4", "", "Дії"));
+
+                const actionList = createElement("ul");
+
+                monster.actions.forEach(function (action) {
+                    const item = createElement("li");
+                    item.appendChild(
+                        createElement("strong", "", action.name + ". ")
+                    );
+                    item.appendChild(
+                        document.createTextNode(action.description)
+                    );
+                    actionList.appendChild(item);
+                });
+
+                card.appendChild(actionList);
+            }
 
             const addButton = createElement(
                 "button",
@@ -407,6 +499,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         Math.random().toString(36).slice(2),
                     name: monster.name,
                     initiative: 0,
+                    ac: monster.ac,
                     hp: monster.hp,
                     maxHP: monster.hp
                 });
@@ -434,9 +527,9 @@ document.addEventListener("DOMContentLoaded", function () {
     renderMonsters();
 
 
-    /* =====================================================
+    /* ====
        5. BATTLE TRACKER
-       ===================================================== */
+       ==== */
 
     const battleForm = document.getElementById("battleForm");
     const battleList = document.getElementById("battleList");
@@ -465,6 +558,11 @@ document.addEventListener("DOMContentLoaded", function () {
         sortedCombatants.forEach(function (combatant, index) {
             const card = createElement("article", "item-card");
 
+            // Для учасників без AC показуємо 10 за замовчуванням
+            if (typeof combatant.ac !== "number") {
+                combatant.ac = 10;
+            }
+
             card.appendChild(
                 createElement(
                     "h3",
@@ -481,6 +579,34 @@ document.addEventListener("DOMContentLoaded", function () {
                 )
             );
 
+            // Керування AC
+            const acControls = createElement("div", "hp-controls");
+
+            acControls.appendChild(
+                createElement("span", "hp-value", "AC: " + combatant.ac)
+            );
+
+            const acDownButton = createElement("button", "", "−1 AC");
+            acDownButton.type = "button";
+            acDownButton.disabled = combatant.ac <= 0;
+            acDownButton.addEventListener("click", function () {
+                combatant.ac = Math.max(0, combatant.ac - 1);
+                renderBattle();
+            });
+
+            const acUpButton = createElement("button", "", "+1 AC");
+            acUpButton.type = "button";
+            acUpButton.disabled = combatant.ac >= 40;
+            acUpButton.addEventListener("click", function () {
+                combatant.ac = Math.min(40, combatant.ac + 1);
+                renderBattle();
+            });
+
+            acControls.appendChild(acDownButton);
+            acControls.appendChild(acUpButton);
+            card.appendChild(acControls);
+
+            // Керування HP
             const hpControls = createElement("div", "hp-controls");
 
             hpControls.appendChild(
@@ -552,6 +678,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const initiative = Number(
             document.getElementById("combatantInitiative").value
         );
+        const ac = Number(document.getElementById("combatantAC").value);
         const hp = Number(
             document.getElementById("combatantHP").value
         );
@@ -561,13 +688,16 @@ document.addEventListener("DOMContentLoaded", function () {
             !Number.isInteger(initiative) ||
             initiative < -100 ||
             initiative > 100 ||
+            !Number.isInteger(ac) ||
+            ac < 0 ||
+            ac > 40 ||
             !Number.isInteger(hp) ||
             hp < 0 ||
             hp > 9999
         ) {
             showMessage(
                 "battleMessage",
-                "Перевір ім'я, ініціативу та значення HP.",
+                "Перевір ім'я, ініціативу, AC та значення HP.",
                 "error"
             );
             return;
@@ -578,6 +708,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 Math.random().toString(36).slice(2),
             name: name,
             initiative: initiative,
+            ac: ac,
             hp: hp,
             maxHP: hp
         });
@@ -586,6 +717,7 @@ document.addEventListener("DOMContentLoaded", function () {
         battleForm.reset();
 
         document.getElementById("combatantInitiative").value = "10";
+        document.getElementById("combatantAC").value = "10";
         document.getElementById("combatantHP").value = "10";
 
         showMessage(
@@ -625,6 +757,7 @@ document.addEventListener("DOMContentLoaded", function () {
     );
 
     renderBattle();
+
 
     /* ====
        7. АВТОРИЗАЦІЯ
@@ -818,9 +951,10 @@ document.addEventListener("DOMContentLoaded", function () {
         showLoggedOut();
     });
 
-    /* =====================================================
+
+    /* ====
        6. DICE CALCULATOR
-       ===================================================== */
+       ==== */
 
     const diceForm = document.getElementById("diceForm");
     const diceResult = document.getElementById("diceResult");
@@ -904,3 +1038,218 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
 });
+/* ====
+       8. ЗІБРАТИСЯ ДЛЯ ПРИГОДИ: ГАЛЕРЕЯ ТА КОШИК
+       ==== */
+
+    const PER_PAGE = 6;
+    const CART_KEY = "adventure-cart";
+
+    // Кожен об'єкт — елемент галереї:
+    // preview — мала картинка, original — велика для модалки,
+    // description — alt і підпис, icon — емодзі для резервної картинки
+    const equipment = [
+        { id: 1,  icon: "🗡️", name: "Довгий меч",             price: 15,  preview: "img/long-sword.png",     original: "img/long-sword.png",     description: "Універсальна зброя: 1к8 рубної шкоди (1к10 двома руками)." },
+        { id: 2,  icon: "⚔️", name: "Короткий меч",           price: 10,  preview: "img/short-sword.png",    original: "img/short-sword.png",    description: "Легка фінесна зброя: 1к6 колючої шкоди." },
+        { id: 3,  icon: "🔱", name: "Спис",                   price: 1,   preview: "img/spear.png",          original: "img/spear.png",          description: "Можна метати. 1к6 колючої шкоди." },
+        { id: 4,  icon: "🪓", name: "Бойова сокира",          price: 10,  preview: "img/axe.png",            original: "img/axe.png",            description: "Одноручна сокира: 1к8 рубної шкоди." },
+        { id: 5,  icon: "🏹", name: "Довгий лук",             price: 50,  preview: "img/bow.png",            original: "img/bow.png",            description: "Дальнобійна зброя: 1к8 колючої шкоди." },
+        { id: 6,  icon: "🔪", name: "Кинджал",                price: 2,   preview: "img/dagger.png",         original: "img/dagger.png",         description: "Легкий, фінесний, можна метати: 1к4." },
+        { id: 7,  icon: "🛡️", name: "Щит",                    price: 10,  preview: "img/shield.png",         original: "img/shield.png",         description: "Дає +2 до класу броні." },
+        { id: 8,  icon: "⛓️", name: "Кольчуга",               price: 75,  preview: "img/chainmail.png",      original: "img/chainmail.png",      description: "Важкий обладунок, AC 16." },
+        { id: 9,  icon: "🧪", name: "Зілля лікування",        price: 50,  preview: "img/potion-heal.png",    original: "img/potion-heal.png",    description: "Відновлює 2к4+2 HP." },
+        { id: 10, icon: "⚗️", name: "Велике зілля лікування", price: 100, preview: "img/potion-greater.png", original: "img/potion-greater.png", description: "Відновлює 4к4+4 HP." },
+        { id: 11, icon: "🔥", name: "Смолоскип",              price: 1,   preview: "img/torch.png",          original: "img/torch.png",          description: "Горить 1 годину, світло 6 м." },
+        { id: 12, icon: "🪢", name: "Мотузка (15 м)",         price: 1,   preview: "img/rope.png",           original: "img/rope.png",           description: "Конопляна мотузка для лазіння та зв'язування." }
+    ];
+
+    const gallery = document.getElementById("gallery");
+    const pagination = document.getElementById("galleryPagination");
+    const cartList = document.getElementById("cartList");
+    const cartTotal = document.getElementById("cartTotal");
+
+    let currentPage = 1;
+
+    // Екранування тексту для безпечної вставки в HTML-атрибути
+    const escapeHtml = (text) =>
+        String(text).replace(/[&<>"']/g, (ch) => ({
+            "&": "&amp;", "<​": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[ch]));
+
+    // Резервна картинка (SVG з емодзі), якщо файл із img/ не знайдено
+    function placeholderImage(icon) {
+        const svg =
+            '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">' +
+            '<rect width="300" height="300" fill="#141311"/>' +
+            '<text x="150" y="150" font-size="140" text-anchor="middle" dominant-baseline="central">' +
+            icon + "</text></svg>";
+        return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+
+    // Подія error не спливає, тому ловимо її на етапі занурення (capture)
+    gallery.addEventListener("error", function (event) {
+        const img = event.target;
+
+        if (img.nodeName !== "IMG" || img.dataset.fallback === "1") {
+            return;
+        }
+
+        const item = equipment.find((e) => e.id === Number(img.dataset.id));
+
+        if (item) {
+            img.dataset.fallback = "1";
+            img.src = placeholderImage(item.icon);
+            img.dataset.source = placeholderImage(item.icon);
+        }
+    }, true);
+
+    // Читаємо кошик із localStorage: [{ id, qty }]
+    function loadCart() {
+        try {
+            const data = JSON.parse(localStorage.getItem(CART_KEY));
+            if (!Array.isArray(data)) return [];
+            return data.filter((c) =>
+                equipment.some((e) => e.id === c.id) &&
+                Number.isInteger(c.qty) && c.qty > 0
+            );
+        } catch {
+            return [];
+        }
+    }
+
+    let cart = loadCart();
+
+    function saveCart() {
+        try {
+            localStorage.setItem(CART_KEY, JSON.stringify(cart));
+        } catch (error) {
+            console.error("Не вдалося зберегти кошик:", error);
+        }
+    }
+
+    const findItem = (id) => equipment.find((e) => e.id === id);
+
+    // Розмітка галереї створюється динамічно й додається одним присвоєнням
+    function renderGallery() {
+        const start = (currentPage - 1) * PER_PAGE;
+
+        gallery.innerHTML = equipment
+            .slice(start, start + PER_PAGE)
+            .map(({ id, name, price, preview, original, description }) => `
+                <li class="gallery-item">
+                    <img class="gallery-image" src="${preview}"
+                        data-source="${original}" data-id="${id}"
+                        alt="${escapeHtml(description)}" loading="lazy">
+                    <h3>${escapeHtml(name)}</h3>
+                    <p class="gallery-price">${price} зм</p>
+                    <button type="button" data-action="add" data-id="${id}">Додати</button>
+                </li>`)
+            .join("");
+
+        const pages = Math.ceil(equipment.length / PER_PAGE);
+
+        pagination.innerHTML = Array.from({ length: pages }, (_, i) => `
+            <button type="button" data-page="${i + 1}"
+                class="${i + 1 === currentPage ? "" : "secondary-button"}"
+                ${i + 1 === currentPage ? 'aria-current="page"' : ""}>${i + 1}</button>`)
+            .join("");
+    }
+
+    function renderCart() {
+        if (cart.length === 0) {
+            cartList.innerHTML = "<li>Кошик порожній.</li>";
+            cartTotal.textContent = "0";
+            return;
+        }
+
+        cartList.innerHTML = cart.map(({ id, qty }) => {
+            const { name, price } = findItem(id);
+            return `
+                <li class="cart-item">
+                    <span>${escapeHtml(name)} × ${qty} = ${price * qty} зм</span>
+                    <span class="cart-buttons">
+                        <button type="button" data-action="dec" data-id="${id}">−</button>
+                        <button type="button" data-action="inc" data-id="${id}">+</button>
+                        <button type="button" data-action="remove" data-id="${id}" class="secondary-button">✕</button>
+                    </span>
+                </li>`;
+        }).join("");
+
+        const total = cart.reduce(
+            (sum, { id, qty }) => sum + findItem(id).price * qty, 0
+        );
+        cartTotal.textContent = String(total);
+    }
+
+    function changeQty(id, delta) {
+        const item = cart.find((c) => c.id === id);
+
+        if (item) {
+            item.qty += delta;
+            if (item.qty <= 0) cart = cart.filter((c) => c !== item);
+        } else if (delta > 0) {
+            cart.push({ id, qty: delta });
+        }
+
+        saveCart();
+        renderCart();
+    }
+
+    // Делегування на ul.gallery: клік по картинці відкриває модалку,
+    // клік по кнопці додає товар у кошик
+    gallery.addEventListener("click", (event) => {
+        const { target } = event;
+
+        if (target.nodeName === "IMG") {
+            const { name, price, description } = findItem(Number(target.dataset.id));
+
+            if (typeof basicLightbox === "undefined") {
+                console.warn("basicLightbox не завантажено.");
+                return;
+            }
+
+            basicLightbox.create(`
+                <div class="lightbox-card">
+                    <img src="${target.dataset.source}" alt="${escapeHtml(description)}">
+                    <h3>${escapeHtml(name)} — ${price} зм</h3>
+                    <p>${escapeHtml(description)}</p>
+                </div>`).show();
+            return;
+        }
+
+        if (target.dataset.action === "add") {
+            changeQty(Number(target.dataset.id), 1);
+        }
+    });
+
+    // Делегування: пагінація
+    pagination.addEventListener("click", ({ target }) => {
+        const page = Number(target.dataset.page);
+        if (!page) return;
+        currentPage = page;
+        renderGallery();
+    });
+
+    // Делегування: кнопки кошика
+    cartList.addEventListener("click", ({ target }) => {
+        const { action, id } = target.dataset;
+        if (!action) return;
+        const itemId = Number(id);
+
+        if (action === "inc") changeQty(itemId, 1);
+        if (action === "dec") changeQty(itemId, -1);
+        if (action === "remove") {
+            cart = cart.filter((c) => c.id !== itemId);
+            saveCart();
+            renderCart();
+        }
+    });
+
+    document.getElementById("cartClear").addEventListener("click", () => {
+        cart = [];
+        saveCart();
+        renderCart();
+    });
+
+    renderGallery();
+    renderCart();
