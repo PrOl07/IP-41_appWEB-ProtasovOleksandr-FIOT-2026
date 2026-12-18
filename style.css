@@ -880,3 +880,74 @@ input.valid { border-color: var(--success); }
 
 .checkbox-row { display: flex; align-items: center; gap: 8px; font-weight: normal; }
 .checkbox-row input { width: auto; }
+
+/* ЗІБРАТИСЯ ДЛЯ ПРИГОДИ */
+.adventure-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 24px; align-items: start; }
+.cart { position: sticky; top: 16px; }
+
+.gallery { display: flex; flex-wrap: wrap; gap: 16px; list-style: none; margin: 0; padding: 0; }
+.gallery-item {
+    flex: 0 0 calc((100% - 32px) / 3);
+    margin: 0;
+    padding: 12px;
+    background: #1a1916;
+    border: 1px solid #3b3328;
+    border-radius: 11px;
+    text-align: center;
+}
+.gallery-image {
+    display: block;
+    width: 100%;
+    height: 150px;
+    object-fit: contain;
+    background: #141311;
+    border-radius: 8px;
+    cursor: zoom-in;
+    transition: transform 250ms ease;
+}
+.gallery-image:hover { transform: scale(1.05); }
+.gallery-item h3 { margin: 10px 0 4px; color: var(--gold-bright); font-family: Georgia, serif; font-size: 1.05rem; font-weight: normal; }
+.gallery-price { margin: 0 0 8px; color: var(--text-muted); }
+
+.pagination { display: flex; gap: 8px; margin-top: 18px; }
+.pagination button { min-width: 40px; padding: 8px 12px; }
+
+.cart-list { list-style: none; margin: 0 0 12px; padding: 0; }
+.cart-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border-soft); }
+.cart-buttons { display: flex; gap: 4px; }
+.cart-buttons button { padding: 4px 9px; }
+.cart-total { font-size: 1.2rem; }
+.cart-total strong { color: var(--gold-bright); }
+
+.lightbox-card { max-width: min(90vw, 640px); padding: 16px; text-align: center; background: var(--panel); color: var(--text); border-radius: 12px; }
+.lightbox-card img { max-width: 100%; max-height: 60vh; }
+.lightbox-card h3 { color: var(--gold-bright); }
+
+textarea { width: 100%; padding: 11px 13px; border: 1px solid #494034; border-radius: 7px; font: inherit; color: var(--text); background: #141311; resize: vertical; }
+textarea:focus { border-color: var(--gold); outline: none; box-shadow: 0 0 0 3px rgba(201, 164, 91, 0.12); }
+
+@media (max-width: 900px) {
+    .adventure-layout { grid-template-columns: 1fr; }
+    .cart { position: static; }
+    .gallery-item { flex-basis: calc((100% - 16px) / 2); }
+}
+@media (max-width: 480px) { .gallery-item { flex-basis: 100%; } }
+
+/* Поля в два стовпці у формі персонажа */
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.form-row label { display: block; }
+
+/* Деталі в картках персонажів і монстрів */
+.card-details h4,
+.item-card h4 {
+    margin: 14px 0 6px;
+    color: var(--gold-bright);
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: normal;
+}
+.item-card ul { margin: 0; padding-left: 20px; }
+.item-card li { margin-bottom: 6px; color: var(--text-muted); overflow-wrap: anywhere; }
+.item-card li strong { color: var(--text); }
+.backstory { font-style: italic; white-space: pre-wrap; }
+
+@media (max-width: 480px) { .form-row { grid-template-columns: 1fr; } }
